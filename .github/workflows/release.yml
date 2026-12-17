@@ -1,0 +1,108 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish Windows release
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install stable Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+
+      - name: Verify tag matches workspace version
+        shell: pwsh
+        run: |
+          $toml = Get-Content Cargo.toml -Raw
+          if ($toml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
+            throw "Could not read workspace version from Cargo.toml"
+          }
+          $version = $Matches[1]
+          $tag = "${{ github.ref_name }}"
+          if ($tag -ne "v$version") {
+            throw "Tag $tag does not match workspace version v$version"
+          }
+          "Tag $tag matches workspace version $version"
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Lint with Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace
+
+      - name: Build release executable
+        run: cargo build --release -p stash-app
+
+      - name: Package release
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $stage = "dist/Stash-$tag-windows-x64"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "target/release/stash.exe" "$stage/stash.exe"
+          Copy-Item "README.md" "$stage/README.md"
+          foreach ($license in @("LICENSE", "LICENSE-MIT", "LICENSE-APACHE")) {
+            if (Test-Path $license) { Copy-Item $license "$stage/$license" }
+          }
+          $zip = "dist/Stash-$tag-windows-x64.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip -CompressionLevel Optimal
+          Copy-Item "target/release/stash.exe" "dist/stash.exe"
+
+          $files = @($zip, "dist/stash.exe")
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path $file -Leaf)"
+          }
+          $checksumPath = Join-Path (Get-Location) "dist/SHA256SUMS.txt"
+          [System.IO.File]::WriteAllText(
+            $checksumPath,
+            (($lines -join "`n") + "`n"),
+            [System.Text.Encoding]::ASCII
+          )
+          Get-Content $checksumPath
+          Get-ChildItem dist | Select-Object Name, Length
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $notes = @"
+          ## Stash $tag
+
+          Portable Windows x64 build of Stash.
+
+          - ``Stash-$tag-windows-x64.zip`` — extract and run ``stash.exe``.
+          - ``stash.exe`` — standalone executable.
+          - ``SHA256SUMS.txt`` — SHA-256 checksums for the downloadable files.
+
+          The binaries are not code-signed. Windows SmartScreen may show a warning on first launch.
+
+          See the [README](https://github.com/${{ github.repository }}#readme) for features, shortcuts and usage.
+          "@
+          $notes | Set-Content -Path "dist/RELEASE_NOTES.md" -Encoding utf8
+          gh release create $tag `
+            "dist/Stash-$tag-windows-x64.zip" `
+            "dist/stash.exe" `
+            "dist/SHA256SUMS.txt" `
+            --title "Stash $tag" `
+            --notes-file "dist/RELEASE_NOTES.md" `
+            --verify-tag

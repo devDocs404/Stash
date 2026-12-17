@@ -1,0 +1,63 @@
+﻿=== entries: 1000 (setup 118 ms) ===
+query                     p50 ms    p95 ms   mean ms     hits  top result
+exact title                1.818     2.266     1.892        5  "Git release workflow" [ExactTitle] ΓÇö ΓÇªemail personal branch focus local git push 
+title prefix               1.195     1.457     1.232        9  "Git release workflow" [TitlePrefix] ΓÇö ΓÇªemail personal branch focus local git push 
+title substring            1.385     1.671     1.423       30  "Git release workflow" [TitleSubstring] ΓÇö server channel path search family user nativ
+common token               0.648     0.896     0.669       11  "Git release workflow" [TitlePrefix] ΓÇö ΓÇªemail personal branch focus local git push 
+multi-word                 1.768     2.284     1.811        5  "Git release workflow" [ExactTitle] ΓÇö ΓÇªemail personal branch focus local git push 
+very common                3.232     3.681     3.274       60  "Notes Link Theme" [TitlePrefix] ΓÇö memory sdk recipe string private date row re
+punctuation literal        0.932     1.081     0.947        3  "Git release workflow" [Content] ΓÇö ΓÇªpersonal branch focus local git push --forc
+punctuation path           0.935     1.047     0.944        6  "Git release workflow" [Content] ΓÇö ΓÇªlocal git push --force-with-lease origin/ma
+version                    1.020     1.232     1.046        5  "Release notes for v1.2.0" [TitleSubstring] ΓÇö personal ticket layout product input column 
+filename                   0.980     1.230     1.001        3  "Client Primary Primary Member" [Content] ΓÇö ΓÇªrestore input site customer native docker c
+case-insensitive           1.138     1.361     1.160        9  "Git release workflow" [TitlePrefix] ΓÇö ΓÇªemail personal branch focus local git push 
+no match                   0.187     0.202     0.189        0  -
+empty                      0.289     0.389     0.299       60  "Search Checklist Secondary Tool" [Recent] ΓÇö cut replace focus find shortcut travel pinne
+punctuation only           0.466     0.549     0.478        0  -
+tag only                   0.333     0.371     0.340       10  "Git release workflow" [Content] ΓÇö server channel path search family user nativ
+tag + text                 0.493     0.593     0.504        2  "Git release workflow" [TitlePrefix] ΓÇö ΓÇªemail personal branch focus local git push 
+single char                3.471     3.880     3.528       60  "App Ux Sdk" [TitlePrefix] ΓÇö invoice hover onboarding button release proj
+multi-word common          1.374     1.936     1.452       27  "Meeting notes" [ExactTitle] ΓÇö capture sigma word weight index developer ev
+ALL QUERIES                0.996     3.367     1.233
+=== entries: 10000 (setup 1101 ms) ===
+query                     p50 ms    p95 ms   mean ms     hits  top result
+exact title                2.951     3.474     3.051       49  "Git release workflow" [ExactTitle] ΓÇö ΓÇªreview warning review reset byte git push -
+title prefix               2.812     3.456     2.896       60  "Git release workflow" [TitlePrefix] ΓÇö ΓÇªreview warning review reset byte git push -
+title substring            4.429     5.061     4.529       60  "Git release workflow" [TitleSubstring] ΓÇö file font week details today modern origin r
+common token               4.012     5.013     4.176       60  "Git release workflow" [TitlePrefix] ΓÇö ΓÇªreview warning review reset byte git push -
+multi-word                 2.806     3.305     2.883       49  "Git release workflow" [ExactTitle] ΓÇö ΓÇªreview warning review reset byte git push -
+very common                0.499     0.628     0.514       60  "Notes Selected Classic Theme" [TitlePrefix] ΓÇö today simple open modern deploy sdk line ori
+punctuation literal        1.174     1.613     1.225       28  "Git release workflow" [Content] ΓÇö ΓÇªwarning review reset byte git push --force-
+punctuation path           1.624     2.141     1.697       55  "Git release workflow" [Content] ΓÇö file font week details today modern origin r
+version                    1.651     2.305     1.782       47  "Release notes for v1.2.0" [TitleSubstring] ΓÇö kappa follow label year draft redo start war
+filename                   1.490     1.934     1.534       27  "Tertiary Follow" [Content] ΓÇö ΓÇªshare open word palette weekend docker comp
+case-insensitive           2.769     3.375     2.873       60  "Git release workflow" [TitlePrefix] ΓÇö ΓÇªreview warning review reset byte git push -
+no match                   0.106     0.132     0.109        0  -
+empty                      0.286     0.395     0.298       60  "Budget List Epsilon Tomorrow" [Recent] ΓÇö prefix server calendar writing developer cof
+punctuation only           4.394     7.557     5.057        0  -
+tag only                   2.023     2.570     2.080       60  "Checkout Invoice Instant Icon Night" [Content] ΓÇö coffee tertiary fast example owner local qui
+tag + text                 4.224     4.914     3.914       22  "Git release workflow" [TitlePrefix] ΓÇö ΓÇªreview warning review reset byte git push -
+single char                1.001     1.110     1.017       60  "Accent Helper Path" [TitlePrefix] ΓÇö minimal column default minimal zeta paste wo
+multi-word common          6.959     8.161     7.163       60  "Meeting notes" [ExactTitle] ΓÇö ΓÇªrebase archive service developer notes wind
+ALL QUERIES                2.635     6.783     2.600
+=== entries: 100000 (setup 18961 ms) ===
+query                     p50 ms    p95 ms   mean ms     hits  top result
+exact title                1.288     1.505     1.222       60  "Git release workflow" [ExactTitle] ΓÇö admin key calendar delta weight sigma kappa 
+title prefix               1.525     1.749     1.474       60  "Git release workflow" [TitlePrefix] ΓÇö admin key calendar delta weight sigma kappa 
+title substring           23.635    26.192    22.196       60  "Git release workflow" [TitleSubstring] ΓÇö admin key calendar delta weight sigma kappa 
+common token               1.395     1.784     1.398       60  "Git release workflow" [TitlePrefix] ΓÇö admin key calendar delta weight sigma kappa 
+multi-word                 1.006     1.413     1.032       60  "Git release workflow" [ExactTitle] ΓÇö admin key calendar delta weight sigma kappa 
+very common                1.704     2.287     1.709       60  "Notes Gui" [TitlePrefix] ΓÇö note checklist zeta undo archive zeta coffee
+punctuation literal       11.537    12.118    11.392       60  "Row Paste Email Saved Clean" [Content] ΓÇö ΓÇªloading pull report git push --force-with-l
+punctuation path          15.604    16.310    14.030       60  "Secondary Tertiary" [Content] ΓÇö ΓÇªcustomer engineer gamma channel origin tick
+version                   14.639    17.303    14.937       60  "Release notes for v1.2.0" [TitleSubstring] ΓÇö zeta week designer saving key page shadow li
+filename                  15.514    15.943    14.946       60  "Layout Size" [Content] ΓÇö ΓÇªsaving theme reliable undo redo docker comp
+case-insensitive           1.521     1.635     1.532       60  "Git release workflow" [TitlePrefix] ΓÇö admin key calendar delta weight sigma kappa 
+no match                   0.182     0.230     0.189        0  -
+empty                      0.437     0.469     0.441       60  "Phone Backup Prefix Page Checkout" [Recent] ΓÇö report evening sort close secure phone eveni
+punctuation only          79.401    86.681    75.279        0  -
+tag only                   4.455     4.694     4.483       60  "Git release workflow" [Content] ΓÇö admin key calendar delta weight sigma kappa 
+tag + text                 1.683     2.000     1.611       60  "Git release workflow" [TitlePrefix] ΓÇö admin key calendar delta weight sigma kappa 
+single char                3.716     5.505     3.618       60  "Autosave System Partial" [TitlePrefix] ΓÇö team theta editor weight example modern desi
+multi-word common          0.768     0.856     0.774       60  "Meeting notes" [ExactTitle] ΓÇö restart backup personal label primary summar
+ALL QUERIES                1.724    53.547     9.570

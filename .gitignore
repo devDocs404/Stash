@@ -1,0 +1,23 @@
+# Rust build output
+/target/
+/prototypes/win32-proto/target/
+
+# Local release packaging
+/dist/
+
+# Local databases and logs
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.vscode/
+.idea/

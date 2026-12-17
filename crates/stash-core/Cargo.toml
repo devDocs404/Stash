@@ -1,0 +1,13 @@
+[package]
+name = "stash-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+rusqlite = { version = "0.44", features = ["bundled"] }
+blake3 = "1"
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

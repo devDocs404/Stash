@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install stable Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustc --version
+          cargo --version
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Lint with Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace
+
+      - name: Build release executable
+        run: cargo build --release -p stash-app
+
+      - name: Verify release executable
+        shell: pwsh
+        run: |
+          $exe = "target/release/stash.exe"
+          if (-not (Test-Path $exe)) { throw "Release executable was not produced" }
+          $item = Get-Item $exe
+          "stash.exe: {0:N0} bytes" -f $item.Length
+
+      - name: Upload release executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: stash-windows-x64-ci
+          path: target/release/stash.exe
+          if-no-files-found: error
