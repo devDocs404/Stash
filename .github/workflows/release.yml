@@ -120,14 +120,17 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $version = $tag.TrimStart("v")
+          $readme = Get-Content README.md -Raw
+          if ($readme -notmatch "(?ms)^## What's new in [^\r\n]*\r?\n(.*?)(?=^## |\z)") {
+            throw "Could not find the 'What's new' section in README.md"
+          }
+          $highlights = $Matches[1].Trim()
           $notes = @"
           ## Stash $tag
 
           ### Highlights
 
-          - Windows installer: installs Stash to Program Files, creates a Start Menu shortcut (and an optional Desktop shortcut), registers Windows Search integration and includes a proper uninstaller.
-          - Original Stash app and tray icon, embedded in the executable, installer, shortcuts and tray.
-          - Stash no longer appears in the Alt+Tab switcher or taskbar; the ``Ctrl+Space`` palette, tray menu and focus behaviour work as before.
+          $highlights
 
           ### Downloads
 
