@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-stash-icon-16">
+  <title id="title-stash-icon-16">Stash — small-size cut</title>
+  <rect x="4" y="4" width="248" height="248" rx="56" fill="#1E2127"/>
+  <g stroke="#141413" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="66" y="34" width="124" height="168" rx="16" fill="#F6F1E6" stroke-width="14"/>
+    <line x1="92" y1="94" x2="164" y2="94" stroke-width="14"/>
+    <path d="M56 140 H200 Q218 140 218 158 V188 Q218 214 192 214 H64 Q38 214 38 188 V158 Q38 140 56 140 Z" fill="#F2B84B" stroke-width="14"/>
+  </g>
+</svg>

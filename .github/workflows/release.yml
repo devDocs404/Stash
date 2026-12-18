@@ -50,10 +50,43 @@ jobs:
       - name: Build release executable
         run: cargo build --release -p stash-app
 
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup compiler was not found at $iscc"
+          }
+          "Using Inno Setup compiler: $iscc"
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $toml = Get-Content Cargo.toml -Raw
+          if ($toml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
+            throw "Could not read workspace version from Cargo.toml"
+          }
+          $version = $Matches[1]
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=$version" "installer\stash.iss"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
+          }
+          $setup = "dist/Stash-Setup-v$version.exe"
+          if (-not (Test-Path $setup)) {
+            throw "Installer was not produced: $setup"
+          }
+          $item = Get-Item $setup
+          "Stash-Setup-v$version.exe: {0:N0} bytes" -f $item.Length
+
       - name: Package release
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart("v")
           $stage = "dist/Stash-$tag-windows-x64"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item "target/release/stash.exe" "$stage/stash.exe"
@@ -63,9 +96,10 @@ jobs:
           }
           $zip = "dist/Stash-$tag-windows-x64.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zip -CompressionLevel Optimal
+          $installer = "dist/Stash-Setup-v$version.exe"
           Copy-Item "target/release/stash.exe" "dist/stash.exe"
 
-          $files = @($zip, "dist/stash.exe")
+          $files = @($installer, $zip, "dist/stash.exe")
           $lines = foreach ($file in $files) {
             $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $(Split-Path $file -Leaf)"
@@ -85,13 +119,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart("v")
           $notes = @"
           ## Stash $tag
 
-          Portable Windows x64 build of Stash.
+          ### Highlights
 
-          - ``Stash-$tag-windows-x64.zip`` — extract and run ``stash.exe``.
-          - ``stash.exe`` — standalone executable.
+          - Windows installer: installs Stash to Program Files, creates a Start Menu shortcut (and an optional Desktop shortcut), registers Windows Search integration and includes a proper uninstaller.
+          - Original Stash app and tray icon, embedded in the executable, installer, shortcuts and tray.
+          - Stash no longer appears in the Alt+Tab switcher or taskbar; the ``Ctrl+Space`` palette, tray menu and focus behaviour work as before.
+
+          ### Downloads
+
+          - ``Stash-Setup-v$version.exe`` — recommended Windows x64 installer. Uninstalling keeps your notes, settings and logs unless you explicitly choose to delete them.
+          - ``Stash-$tag-windows-x64.zip`` — portable build; extract and run ``stash.exe``.
+          - ``stash.exe`` — standalone portable executable.
           - ``SHA256SUMS.txt`` — SHA-256 checksums for the downloadable files.
 
           The binaries are not code-signed. Windows SmartScreen may show a warning on first launch.
@@ -100,6 +142,7 @@ jobs:
           "@
           $notes | Set-Content -Path "dist/RELEASE_NOTES.md" -Encoding utf8
           gh release create $tag `
+            "dist/Stash-Setup-v$version.exe" `
             "dist/Stash-$tag-windows-x64.zip" `
             "dist/stash.exe" `
             "dist/SHA256SUMS.txt" `

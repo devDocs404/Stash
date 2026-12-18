@@ -1,16 +1,63 @@
-//! Procedural app/tray icon (32x32), no image assets needed.
+//! Application and tray icons.
+//!
+//! The primary icons are embedded resources (`stash.ico` and `stash-tray.ico`,
+//! generated from the SVG masters in `assets/icon/`). The procedural icon is
+//! kept only as a fallback if a resource cannot be loaded.
 
 use std::ffi::c_void;
 use std::mem::size_of;
 
-use windows::core::BOOL;
+use windows::core::{BOOL, PCWSTR};
+use windows::Win32::Foundation::HINSTANCE;
 use windows::Win32::Graphics::Gdi::{
     CreateBitmap, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, BITMAPINFO,
     BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
 };
-use windows::Win32::UI::WindowsAndMessaging::{CreateIconIndirect, HICON, ICONINFO};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateIconIndirect, GetSystemMetrics, LoadImageW, HICON, ICONINFO, IMAGE_ICON, LR_DEFAULTCOLOR,
+    SM_CXICON, SM_CXSMICON, SM_CYICON, SM_CYSMICON,
+};
 
 pub const ICON_SIZE: u32 = 32;
+/// Resource IDs from `stash.rc`.
+pub const IDI_APP_ICON: usize = 1;
+pub const IDI_TRAY_ICON: usize = 2;
+
+unsafe fn load_resource_icon(instance: HINSTANCE, id: usize, small: bool) -> Option<HICON> {
+    let (cx, cy) = if small {
+        (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON))
+    } else {
+        (GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON))
+    };
+    let handle = LoadImageW(
+        Some(instance),
+        PCWSTR(id as *const u16),
+        IMAGE_ICON,
+        cx,
+        cy,
+        LR_DEFAULTCOLOR,
+    )
+    .ok()?;
+    if handle.0.is_null() {
+        None
+    } else {
+        Some(HICON(handle.0))
+    }
+}
+
+/// Loads the embedded application icon at the system large or small size.
+pub unsafe fn load_app_icon(instance: HINSTANCE, small: bool) -> HICON {
+    load_resource_icon(instance, IDI_APP_ICON, small)
+        .or_else(|| unsafe { create_app_icon() })
+        .unwrap_or_default()
+}
+
+/// Loads the embedded tray icon at the system small-icon size.
+pub unsafe fn load_tray_icon(instance: HINSTANCE) -> HICON {
+    load_resource_icon(instance, IDI_TRAY_ICON, true)
+        .or_else(|| unsafe { create_app_icon() })
+        .unwrap_or_default()
+}
 
 fn sdf(px: f32, py: f32, cx: f32, cy: f32, hw: f32, hh: f32, r: f32) -> f32 {
     let qx = (px - cx).abs() - (hw - r);

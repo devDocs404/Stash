@@ -31,21 +31,21 @@ use windows::Win32::UI::Shell::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CallWindowProcW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon,
-    DestroyMenu, DestroyWindow, DispatchMessageW, GetClientRect, GetCursorPos, GetForegroundWindow,
-    GetMessageW, GetWindowTextLengthW, GetWindowTextW, IsWindowVisible, KillTimer, LoadCursorW,
-    PostMessageW, PostQuitMessage, RegisterClassExW, SendMessageW, SetCursor, SetForegroundWindow,
-    SetTimer, SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, TrackPopupMenu,
-    TranslateMessage, WindowFromPoint, CREATESTRUCTW, CS_DROPSHADOW, CS_HREDRAW, CS_VREDRAW,
-    EN_CHANGE, EN_KILLFOCUS, EN_SETFOCUS, ES_AUTOHSCROLL, ES_AUTOVSCROLL, ES_LEFT, ES_MULTILINE,
-    ES_NOHIDESEL, ES_WANTRETURN, GWLP_WNDPROC, HICON, HMENU, HTCLIENT, HWND_TOPMOST, IDC_ARROW,
-    IDC_HAND, MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED, SC_KEYMENU, SC_MOUSEMENU,
-    SWP_NOACTIVATE, SW_HIDE, SW_SHOW, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, WA_ACTIVE,
-    WA_CLICKACTIVE, WA_INACTIVE, WINDOW_EX_STYLE, WINDOW_STYLE, WM_ACTIVATE, WM_APP, WM_CLOSE,
-    WM_COMMAND, WM_CONTEXTMENU, WM_CTLCOLOREDIT, WM_DESTROY, WM_ERASEBKGND, WM_GETMINMAXINFO,
-    WM_HOTKEY, WM_KEYDOWN, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_MOUSEWHEEL, WM_NCCREATE, WM_PAINT, WM_RBUTTONUP, WM_SETCURSOR, WM_SETFONT, WM_SETTINGCHANGE,
-    WM_SIZE, WM_SYSCOMMAND, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW, WS_CHILD, WS_CLIPCHILDREN,
-    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+    DestroyMenu, DestroyWindow, DispatchMessageW, FindWindowW, GetClientRect, GetCursorPos,
+    GetForegroundWindow, GetMessageW, GetWindowTextLengthW, GetWindowTextW, IsWindowVisible,
+    KillTimer, LoadCursorW, PostMessageW, PostQuitMessage, RegisterClassExW, SendMessageW,
+    SetCursor, SetForegroundWindow, SetTimer, SetWindowLongPtrW, SetWindowPos, SetWindowTextW,
+    ShowWindow, TrackPopupMenu, TranslateMessage, WindowFromPoint, CREATESTRUCTW, CS_DROPSHADOW,
+    CS_HREDRAW, CS_VREDRAW, EN_CHANGE, EN_KILLFOCUS, EN_SETFOCUS, ES_AUTOHSCROLL, ES_AUTOVSCROLL,
+    ES_LEFT, ES_MULTILINE, ES_NOHIDESEL, ES_WANTRETURN, GWLP_WNDPROC, HICON, HMENU, HTCLIENT,
+    HWND_TOPMOST, IDC_ARROW, IDC_HAND, MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED,
+    SC_KEYMENU, SC_MOUSEMENU, SWP_NOACTIVATE, SW_HIDE, SW_SHOW, TPM_NONOTIFY, TPM_RETURNCMD,
+    TPM_RIGHTBUTTON, WA_ACTIVE, WA_CLICKACTIVE, WA_INACTIVE, WINDOW_EX_STYLE, WINDOW_STYLE,
+    WM_ACTIVATE, WM_APP, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU, WM_CTLCOLOREDIT, WM_DESTROY,
+    WM_ERASEBKGND, WM_GETMINMAXINFO, WM_HOTKEY, WM_KEYDOWN, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN,
+    WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCREATE, WM_PAINT, WM_RBUTTONUP, WM_SETCURSOR,
+    WM_SETFONT, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW,
+    WS_CHILD, WS_CLIPCHILDREN, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
 };
 
 use crate::platform::{autostart, clipboard, icon, window};
@@ -61,6 +61,7 @@ const CLASS_NAME: &str = "StashWindow";
 const TITLE: &str = "Stash";
 const HOTKEY_ID: i32 = 0x5101;
 const WM_TRAY: u32 = WM_APP + 1;
+const WM_APP_QUIT: u32 = WM_APP + 2;
 const WM_MOUSELEAVE_MSG: u32 = 0x02A3;
 const TIMER_ANIM: usize = 1;
 const TIMER_SEARCH: usize = 2;
@@ -100,6 +101,10 @@ enum Mode {
 pub struct StashApp {
     store: Store,
     hwnd: HWND,
+    /// Hidden top-level owner of the palette. Owned windows are excluded from
+    /// the taskbar and Alt+Tab by the shell, which is more reliable than
+    /// WS_EX_TOOLWINDOW alone on some Windows configurations.
+    owner: HWND,
     search_edit: HWND,
     editor_edit: HWND,
     search_old_proc: isize,
@@ -113,6 +118,8 @@ pub struct StashApp {
     edit_brush: HBRUSH,
     search_brush: HBRUSH,
     icon: HICON,
+    icon_sm: HICON,
+    tray_icon: HICON,
     tray_added: bool,
     nid: NOTIFYICONDATAW,
     hk_registered: bool,
@@ -186,7 +193,11 @@ impl StashApp {
             }
         };
         let old_bmp = SelectObject(mem_dc, HGDIOBJ(dib.0));
-        let icon = icon::create_app_icon().unwrap_or_default();
+        // Resource icons are loaded in `run()` once the module instance is
+        // known; these start empty and are replaced there.
+        let icon = HICON::default();
+        let icon_sm = HICON::default();
+        let tray_icon = HICON::default();
         let total_entries = store.count_entries().unwrap_or(0);
         let (mode, sel_t, hov_t) = match recovered {
             Some(editor) => (Mode::Editor(editor), Vec::new(), Vec::new()),
@@ -199,6 +210,7 @@ impl StashApp {
         Ok(Self {
             store,
             hwnd: HWND::default(),
+            owner: HWND::default(),
             search_edit: HWND::default(),
             editor_edit: HWND::default(),
             search_old_proc: 0,
@@ -212,6 +224,8 @@ impl StashApp {
             edit_brush,
             search_brush,
             icon,
+            icon_sm,
+            tray_icon,
             tray_added: false,
             nid: NOTIFYICONDATAW::default(),
             hk_registered: false,
@@ -371,7 +385,11 @@ impl StashApp {
             uID: 1,
             uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP,
             uCallbackMessage: WM_TRAY,
-            hIcon: self.icon,
+            hIcon: if self.tray_icon.0.is_null() {
+                self.icon
+            } else {
+                self.tray_icon
+            },
             ..Default::default()
         };
         let tip = if self.hk_registered {
@@ -1570,6 +1588,18 @@ impl StashApp {
             let _ = DestroyIcon(self.icon);
             self.icon = HICON::default();
         }
+        if !self.icon_sm.0.is_null() {
+            let _ = DestroyIcon(self.icon_sm);
+            self.icon_sm = HICON::default();
+        }
+        if !self.tray_icon.0.is_null() {
+            let _ = DestroyIcon(self.tray_icon);
+            self.tray_icon = HICON::default();
+        }
+        if !self.owner.0.is_null() {
+            let _ = DestroyWindow(self.owner);
+            self.owner = HWND::default();
+        }
         self.fonts.destroy();
     }
 }
@@ -1871,6 +1901,17 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             }
             LRESULT(0)
         }
+        WM_APP_QUIT => {
+            log::info!("quit requested");
+            if app.flush_editor(Instant::now()) {
+                app.quitting = true;
+                let _ = DestroyWindow(app.hwnd);
+            } else {
+                app.show_palette(Instant::now());
+                app.invalidate();
+            }
+            LRESULT(0)
+        }
         WM_DESTROY => {
             PostQuitMessage(0);
             LRESULT(0)
@@ -1977,6 +2018,39 @@ fn format_relative_time(updated_ms: i64, now_ms: i64) -> Cow<'static, str> {
 // Entry point
 // ---------------------------------------------------------------------------
 
+unsafe extern "system" fn def_window_proc_noop(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    DefWindowProcW(hwnd, msg, wparam, lparam)
+}
+
+/// Ask a running Stash instance to exit cleanly and wait for its window to
+/// disappear. Used by the installer and uninstaller so upgrades and removals
+/// do not leave a locked executable.
+pub fn request_quit() {
+    unsafe {
+        let class_w = window::wide_null(CLASS_NAME);
+        let title_w = window::wide_null(TITLE);
+        let find = || FindWindowW(PCWSTR(class_w.as_ptr()), PCWSTR(title_w.as_ptr()));
+        if let Ok(hwnd) = find() {
+            if !hwnd.0.is_null() {
+                let _ = PostMessageW(Some(hwnd), WM_APP_QUIT, WPARAM(0), LPARAM(0));
+                for _ in 0..120 {
+                    if find().is_err() {
+                        // Give the main thread a moment to release the exe file.
+                        std::thread::sleep(Duration::from_millis(100));
+                        return;
+                    }
+                    std::thread::sleep(Duration::from_millis(25));
+                }
+            }
+        }
+    }
+}
+
 pub fn run(store: Store, recovered: Option<EditorState>) -> anyhow::Result<()> {
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -1996,7 +2070,63 @@ pub fn run(store: Store, recovered: Option<EditorState>) -> anyhow::Result<()> {
         let class_w = window::wide_null(CLASS_NAME);
         let title_w = window::wide_null(TITLE);
         let cursor = LoadCursorW(None, IDC_ARROW).unwrap_or_default();
+        (*app_ptr).icon = icon::load_app_icon(instance, false);
+        (*app_ptr).icon_sm = icon::load_app_icon(instance, true);
+        (*app_ptr).tray_icon = icon::load_tray_icon(instance);
         let app_icon = (*app_ptr).icon;
+        let app_icon_sm = (*app_ptr).icon_sm;
+
+        // Hidden top-level owner. Owned windows are excluded from the taskbar
+        // and Alt+Tab by the shell, which is more reliable than
+        // WS_EX_TOOLWINDOW alone on some Windows configurations.
+        let owner_class = window::wide_null("StashOwnerWindow");
+        let owner_title = window::wide_null("StashOwner");
+        let owner_wc = WNDCLASSEXW {
+            cbSize: size_of::<WNDCLASSEXW>() as u32,
+            style: windows::Win32::UI::WindowsAndMessaging::WNDCLASS_STYLES(0),
+            lpfnWndProc: Some(def_window_proc_noop),
+            cbClsExtra: 0,
+            cbWndExtra: 0,
+            hInstance: instance,
+            hIcon: HICON::default(),
+            hCursor: cursor,
+            hbrBackground: HBRUSH::default(),
+            lpszMenuName: PCWSTR::null(),
+            lpszClassName: PCWSTR(owner_class.as_ptr()),
+            hIconSm: HICON::default(),
+        };
+        if RegisterClassExW(&owner_wc) == 0 {
+            let mut boxed = Box::from_raw(app_ptr);
+            boxed.cleanup();
+            anyhow::bail!("RegisterClassExW(StashOwnerWindow) failed");
+        }
+        let owner = match CreateWindowExW(
+            WS_EX_TOOLWINDOW,
+            PCWSTR(owner_class.as_ptr()),
+            PCWSTR(owner_title.as_ptr()),
+            WS_POPUP,
+            0,
+            0,
+            0,
+            0,
+            None,
+            None,
+            Some(instance),
+            None,
+        ) {
+            Ok(owner) => owner,
+            Err(err) => {
+                let _ = windows::Win32::UI::WindowsAndMessaging::UnregisterClassW(
+                    PCWSTR(owner_class.as_ptr()),
+                    Some(instance),
+                );
+                let mut boxed = Box::from_raw(app_ptr);
+                boxed.cleanup();
+                return Err(anyhow::anyhow!("CreateWindowExW(owner): {err}"));
+            }
+        };
+        (*app_ptr).owner = owner;
+
         let wc = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             style: CS_HREDRAW | CS_VREDRAW | CS_DROPSHADOW,
@@ -2009,7 +2139,7 @@ pub fn run(store: Store, recovered: Option<EditorState>) -> anyhow::Result<()> {
             hbrBackground: HBRUSH::default(),
             lpszMenuName: PCWSTR::null(),
             lpszClassName: PCWSTR(class_w.as_ptr()),
-            hIconSm: app_icon,
+            hIconSm: app_icon_sm,
         };
         if RegisterClassExW(&wc) == 0 {
             let mut boxed = Box::from_raw(app_ptr);
@@ -2028,7 +2158,7 @@ pub fn run(store: Store, recovered: Option<EditorState>) -> anyhow::Result<()> {
             0,
             W,
             H,
-            None,
+            Some(owner),
             None,
             Some(instance),
             Some(app_ptr as *const c_void),

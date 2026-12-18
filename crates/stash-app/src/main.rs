@@ -77,6 +77,13 @@ fn init_logging(paths: &AppPaths) {
 }
 
 fn main() {
+    // Installer/uninstaller helper: ask the running instance to exit cleanly
+    // without taking the single-instance mutex or touching user data.
+    if std::env::args().skip(1).any(|arg| arg == "--quit") {
+        app::request_quit();
+        return;
+    }
+
     let paths = match AppPaths::resolve() {
         Ok(paths) => paths,
         Err(err) => {

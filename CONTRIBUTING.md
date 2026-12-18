@@ -17,6 +17,7 @@ Prerequisites:
 - Windows 10 or 11 (x64)
 - [Rust](https://rustup.rs/) stable (the repository pins `stable` in `rust-toolchain.toml`)
 - Visual Studio Build Tools with the **Desktop development with C++** workload and a Windows SDK (provides `rc.exe`/`mt.exe` for the embedded manifest and the MSVC linker)
+- [Inno Setup 6](https://jrsoftware.org/isdl.php) (only needed to build the Windows installer)
 
 Build and run:
 
@@ -59,7 +60,10 @@ It builds deterministic in-memory databases and reports p50/p95 latency for exac
 
 Automated tests cover state machines, storage, migrations and search ranking. Before merging UI or shell changes, also verify on Windows:
 
-- `Ctrl+Space` shows and hides the palette instantly.
+- `Ctrl+Space` shows and hides the palette instantly, including repeatedly after using `Alt+Tab`.
+- Stash does not appear in the taskbar or the `Alt+Tab` switcher, whether hidden or while the palette is open.
+- The app and tray icons display correctly in Explorer, the Start Menu shortcut, the installer and the notification area.
+- The installer installs to Program Files, creates the Start Menu shortcut (and optional Desktop shortcut), launches Stash, and the uninstaller keeps notes by default while removing app files, shortcuts, App Paths and the autostart value.
 - `Ctrl+N` opens a blank note; typing autosaves after ~400 ms; the recovery draft is written after ~200 ms.
 - `Esc` in the editor returns to search; `Esc` in search hides the palette.
 - Pressing `Enter` on the Create row creates a note from the query.
@@ -78,6 +82,8 @@ Automated tests cover state machines, storage, migrations and search ranking. Be
 - `crates/stash-app/src/app.rs` — Win32 window, message loop, hotkey, tray, EDIT subclass, painting orchestration.
 - `crates/stash-app/src/ui/` — theme tokens, GDI canvas primitives and views.
 - `crates/stash-app/src/platform/` — DWM, clipboard, icon, paths, autostart, single instance.
+- `assets/icon/` — original SVG masters, multi-resolution ICOs, PNG ladder, installer wizard art and the reproducible Node renderer.
+- `installer/` — Inno Setup script for `Stash-Setup-v<version>.exe`.
 - `prototypes/win32-proto` — standalone benchmark prototype, not part of the root workspace.
 
 ## Reporting bugs

@@ -112,3 +112,18 @@ GDI objects, USER objects and handles stay flat (GDI 34 → 37, USER 15 → 21, 
 - `cargo test --workspace` — 50 passed, 1 ignored (19 app + 6 core unit + 16 search + 9 store)
 - `cargo test -p stash-app autostart_roundtrip -- --ignored` — passed
 - Runtime QA: show/hide, `Ctrl+N`, typing, autosave, `Esc` flows, Create-on-Enter, `Ctrl+Enter` copy+hide, paste routing, focus-loss hide, `Alt+F4`, single instance, tray actions, autostart round-trip, live theme switching, match highlighting in dark and light themes.
+
+## V1.0.1 update
+
+V1.0.1 adds the embedded app and tray icon resources, a version resource, a hidden top-level owner window (so the palette is excluded from Alt+Tab and the taskbar) and the `--quit` helper. Re-measured on the same Windows 11 machine with the release build (`1,562,112` bytes):
+
+| State | Working Set | Private WS | Private Bytes |
+| --- | ---: | ---: | ---: |
+| Hidden | 13.74 MB | 1.59 MB | 3.61 MB |
+| Search open (1 note) | 19.05 MB | 3.68 MB | 4.27 MB |
+
+- **Idle CPU:** 0 ms over 4 s hidden and 0 ms over 4 s with the search palette open.
+- **Modules:** 31 loaded, zero graphics/GPU modules.
+- **Window structure:** `StashWindow` has `StashOwnerWindow` as its owner; both embedded class icons load successfully from the executable's resources.
+- **Show/hide:** three consecutive `Ctrl+Space` show/hide cycles passed; real foreground switches (focus loss) auto-hide the palette; `--quit` exits cleanly with `event loop exited cleanly`.
+- **Installer:** Inno Setup 6.7.3, 2,777,963 bytes; silent install to `C:\Program Files\Stash`, Start Menu shortcut (shown in `Get-StartApps`), optional Desktop shortcut, App Paths and uninstall entry verified; upgrade over a running instance closes it via `--quit`; silent uninstall and interactive uninstall with the default **No** preserve `%APPDATA%\Stash` and `%LOCALAPPDATA%\Stash`; interactive **Yes** deletes both; shortcuts, App Paths, uninstall key and the `Run\Stash` autostart value are removed.

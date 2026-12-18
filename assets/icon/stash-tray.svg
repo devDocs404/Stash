@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-stash-tray">
+  <title id="title-stash-tray">Stash — tray mark</title>
+  <!-- Transparent-background tray cut: the note and pocket fill the canvas. -->
+  <g stroke="#141413" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M82 22 H158 L194 58 V186 Q194 202 178 202 H82 Q66 202 66 186 V38 Q66 22 82 22 Z" fill="#F6F1E6" stroke-width="14"/>
+    <path d="M158 22 L194 58 H158 Z" fill="#E4DCC8" stroke-width="12"/>
+    <line x1="94" y1="86" x2="166" y2="86" stroke-width="12"/>
+    <line x1="94" y1="118" x2="148" y2="118" stroke-width="12"/>
+    <path d="M54 134 H202 Q224 134 224 156 V190 Q224 232 184 232 H72 Q32 232 32 190 V156 Q32 134 54 134 Z" fill="#F2B84B" stroke-width="14"/>
+    <line x1="56" y1="158" x2="200" y2="158" stroke="#C98A1E" stroke-width="7"/>
+  </g>
+</svg>

@@ -348,7 +348,7 @@ dependencies = [
 
 [[package]]
 name = "stash-app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "embed-resource",
@@ -359,7 +359,7 @@ dependencies = [
 
 [[package]]
 name = "stash-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "blake3",
  "rusqlite",
