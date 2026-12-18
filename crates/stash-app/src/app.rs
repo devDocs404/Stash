@@ -41,11 +41,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
     HWND_TOPMOST, IDC_ARROW, IDC_HAND, MF_CHECKED, MF_SEPARATOR, MF_STRING, MF_UNCHECKED,
     SC_KEYMENU, SC_MOUSEMENU, SWP_NOACTIVATE, SW_HIDE, SW_SHOW, TPM_NONOTIFY, TPM_RETURNCMD,
     TPM_RIGHTBUTTON, WA_ACTIVE, WA_CLICKACTIVE, WA_INACTIVE, WINDOW_EX_STYLE, WINDOW_STYLE,
-    WM_ACTIVATE, WM_APP, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU, WM_CTLCOLOREDIT, WM_DESTROY,
-    WM_ERASEBKGND, WM_GETMINMAXINFO, WM_HOTKEY, WM_KEYDOWN, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCREATE, WM_PAINT, WM_RBUTTONUP, WM_SETCURSOR,
-    WM_SETFONT, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WM_THEMECHANGED, WM_TIMER, WNDCLASSEXW,
-    WS_CHILD, WS_CLIPCHILDREN, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
+    WM_ACTIVATE, WM_APP, WM_CHAR, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU, WM_CTLCOLOREDIT,
+    WM_DESTROY, WM_ERASEBKGND, WM_GETMINMAXINFO, WM_HOTKEY, WM_KEYDOWN, WM_LBUTTONDBLCLK,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCCREATE, WM_PAINT, WM_RBUTTONUP,
+    WM_SETCURSOR, WM_SETFONT, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WM_THEMECHANGED, WM_TIMER,
+    WNDCLASSEXW, WS_CHILD, WS_CLIPCHILDREN, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
 };
 
 use crate::platform::{autostart, clipboard, icon, window};
@@ -1626,6 +1626,19 @@ fn is_long_paste(text: &str) -> bool {
     text.contains(['\n', '\r']) || text.chars().count() > PASTE_AS_DRAFT_CHARS
 }
 
+/// True when the `WM_CHAR` posted by `TranslateMessage` belongs to a key press
+/// the EDIT subclass already handled in `WM_KEYDOWN`. These characters must not
+/// reach the default EDIT procedure, which beeps on them (Escape in particular).
+fn edit_char_handled_on_keydown(is_editor: bool, ch: u32, scan: u32) -> bool {
+    match ch {
+        0x1B => true,                      // Escape
+        0x01 | 0x0E => true,               // Ctrl+A, Ctrl+N
+        0x0D | 0x0A if !is_editor => true, // Enter variants in Search
+        0x0A => scan == 0x1C,              // Ctrl+Enter (not Ctrl+J) in Editor
+        _ => false,
+    }
+}
+
 unsafe extern "system" fn edit_subclass(
     hwnd: HWND,
     msg: u32,
@@ -1641,6 +1654,19 @@ unsafe extern "system" fn edit_subclass(
     } else {
         app.search_old_proc
     };
+
+    // TranslateMessage posts a WM_CHAR after every handled WM_KEYDOWN. Letting
+    // those control characters reach the default EDIT proc makes it beep (most
+    // noticeably when Escape closes the palette), so swallow the ones whose
+    // keydown we already handled. Ctrl+V/Shift+Insert must still reach the EDIT
+    // proc, which is what turns them into WM_PASTE.
+    if msg == WM_CHAR {
+        let ch = wparam.0 as u32;
+        let scan = ((lparam.0 >> 16) & 0xFF) as u32;
+        if edit_char_handled_on_keydown(is_editor, ch, scan) {
+            return LRESULT(0);
+        }
+    }
 
     if msg == WM_KEYDOWN {
         let vk = wparam.0 as u32;
@@ -2225,5 +2251,53 @@ pub fn run(store: Store, recovered: Option<EditorState>) -> anyhow::Result<()> {
         );
         log::info!("event loop exited cleanly");
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::edit_char_handled_on_keydown;
+
+    const SCAN_ESCAPE: u32 = 0x01;
+    const SCAN_ENTER: u32 = 0x1C;
+    const SCAN_J: u32 = 0x24;
+
+    #[test]
+    fn escape_char_is_swallowed_in_both_controls() {
+        assert!(edit_char_handled_on_keydown(false, 0x1B, SCAN_ESCAPE));
+        assert!(edit_char_handled_on_keydown(true, 0x1B, SCAN_ESCAPE));
+    }
+
+    #[test]
+    fn handled_shortcut_chars_are_swallowed() {
+        // Ctrl+A and Ctrl+N
+        assert!(edit_char_handled_on_keydown(false, 0x01, 0x1E));
+        assert!(edit_char_handled_on_keydown(true, 0x01, 0x1E));
+        assert!(edit_char_handled_on_keydown(false, 0x0E, 0x31));
+        assert!(edit_char_handled_on_keydown(true, 0x0E, 0x31));
+    }
+
+    #[test]
+    fn enter_is_swallowed_in_search_only() {
+        assert!(edit_char_handled_on_keydown(false, 0x0D, SCAN_ENTER));
+        assert!(edit_char_handled_on_keydown(false, 0x0A, SCAN_ENTER));
+        // Plain Enter in the editor must still insert a newline.
+        assert!(!edit_char_handled_on_keydown(true, 0x0D, SCAN_ENTER));
+    }
+
+    #[test]
+    fn ctrl_enter_is_swallowed_but_ctrl_j_is_not() {
+        assert!(edit_char_handled_on_keydown(true, 0x0A, SCAN_ENTER));
+        assert!(!edit_char_handled_on_keydown(true, 0x0A, SCAN_J));
+    }
+
+    #[test]
+    fn text_and_paste_chars_pass_through() {
+        assert!(!edit_char_handled_on_keydown(false, 'a' as u32, 0x1E));
+        assert!(!edit_char_handled_on_keydown(true, 'a' as u32, 0x1E));
+        assert!(!edit_char_handled_on_keydown(false, ' ' as u32, 0x39));
+        // Ctrl+V must still reach the EDIT proc so it becomes WM_PASTE.
+        assert!(!edit_char_handled_on_keydown(false, 0x16, 0x2F));
+        assert!(!edit_char_handled_on_keydown(true, 0x16, 0x2F));
     }
 }

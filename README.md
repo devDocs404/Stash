@@ -44,17 +44,16 @@ Stash is a tiny native Windows app built with Rust, raw Win32 and GDI. There is 
 | `Alt+F4` | Any | Hide Stash to the tray |
 | Mouse wheel | Search | Scroll results |
 
-## What's new in 1.0.1
+## What's new in 1.0.2
 
-- Windows installer (`Stash-Setup-v1.0.1.exe`) with a Start Menu shortcut, optional Desktop shortcut, Windows Search / App Paths registration, graceful upgrade/uninstall and data-preserving uninstall defaults.
-- Original Stash app and tray icon embedded in the executable, installer, shortcuts and tray.
-- Stash is hidden from the Alt+Tab switcher and taskbar while `Ctrl+Space`, the tray menu, focus-loss hiding and keyboard navigation keep working.
+- Closing Stash with `Esc` no longer plays a Windows beep. Handled key presses no longer leak their follow-up control character to the native edit control.
+- Includes the 1.0.1 release: Windows installer (`Stash-Setup-v1.0.2.exe`) with a Start Menu shortcut, optional Desktop shortcut, Windows Search / App Paths registration, graceful upgrade/uninstall and data-preserving uninstall defaults; the original Stash app and tray icon embedded in the executable, installer, shortcuts and tray; and Alt+Tab/taskbar exclusion while `Ctrl+Space`, the tray menu, focus-loss hiding and keyboard navigation keep working.
 
 ## Installation
 
 ### Installer (recommended)
 
-1. Download `Stash-Setup-v1.0.1.exe` from the [Releases](../../releases) page.
+1. Download `Stash-Setup-v1.0.2.exe` from the [Releases](../../releases) page.
 2. Run the installer. It installs Stash to `C:\Program Files\Stash`, adds a **Stash** shortcut to the Start Menu (discoverable from Windows Search), and offers an optional Desktop shortcut on the Additional Tasks step.
 3. Leave **Launch Stash** checked to start it, then press `Ctrl+Space` to open the palette.
 
@@ -62,15 +61,15 @@ To uninstall, use **Windows Settings → Apps → Installed apps → Stash** (or
 
 ### Portable
 
-1. Download `Stash-v1.0.1-windows-x64.zip` from the [Releases](../../releases) page, or the standalone `stash.exe`.
+1. Download `Stash-v1.0.2-windows-x64.zip` from the [Releases](../../releases) page, or the standalone `stash.exe`.
 2. Extract the archive and run `stash.exe`.
 3. Press `Ctrl+Space` to open Stash.
 
 Stash supports Windows 10 (2004+) and Windows 11 x64. The release binaries are **not code-signed**, so Windows SmartScreen may show a warning on first launch. Verify downloads against `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\Stash-Setup-v1.0.1.exe -Algorithm SHA256
-Get-FileHash .\Stash-v1.0.1-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\Stash-Setup-v1.0.2.exe -Algorithm SHA256
+Get-FileHash .\Stash-v1.0.2-windows-x64.zip -Algorithm SHA256
 Get-FileHash .\stash.exe -Algorithm SHA256
 ```
 
@@ -163,7 +162,7 @@ Stash is measured with `K32GetProcessMemoryInfo` (`PROCESS_MEMORY_COUNTERS_EX2`)
 - **Show/hide stability:** over 5,000 show/hide cycles, GDI objects, USER objects and handles stay flat and working set stays ~19 MB; see [`docs/performance.md`](docs/performance.md) for the full measurement log.
 - **Large databases:** recent-list and exact/prefix title lookups use indexes; the 100,000-entry benchmark above covers search latency.
 
-The memory target is under 50 MB working set. On v1.0.1, with the embedded icon resources and hidden Alt+Tab owner window, the same measurement reads **13.74 / 1.59 / 3.61 MB** hidden and **19.05 / 3.68 / 4.27 MB** with the palette open (1 note); idle CPU remains 0 ms over 4 s in both states, with 31 modules and zero graphics/GPU modules. Stash therefore stays around 19 MB when open and ~14 MB hidden.
+The memory target is under 50 MB working set. On 1.0.x, with the embedded icon resources and hidden Alt+Tab owner window, the same measurement reads **13.74 / 1.59 / 3.61 MB** hidden and **19.05 / 3.68 / 4.27 MB** with the palette open (1 note); idle CPU remains 0 ms over 4 s in both states, with 31 modules and zero graphics/GPU modules. Stash therefore stays around 19 MB when open and ~14 MB hidden.
 
 ## Technology stack
 
@@ -208,10 +207,10 @@ cargo build --release -p stash-app
 To build the Windows installer (after the release executable), install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run:
 
 ```powershell
-& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.1 installer\stash.iss
+& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.2 installer\stash.iss
 ```
 
-The installer is written to `dist\Stash-Setup-v1.0.1.exe`. The wizard artwork and icons are regenerated from `assets/icon/` with Node and `sharp` (see [`assets/icon/README.md`](assets/icon/README.md)); `sharp` is not a project dependency.
+The installer is written to `dist\Stash-Setup-v1.0.2.exe`. The wizard artwork and icons are regenerated from `assets/icon/` with Node and `sharp` (see [`assets/icon/README.md`](assets/icon/README.md)); `sharp` is not a project dependency.
 
 The ignored autostart round-trip test touches and restores `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`:
 
@@ -219,7 +218,7 @@ The ignored autostart round-trip test touches and restores `HKCU\Software\Micros
 cargo test -p stash-app autostart_roundtrip -- --ignored
 ```
 
-CI runs formatting, Clippy, tests and a release build on `windows-latest` for pushes to `main` and pull requests. Pushing a version tag such as `v1.0.1` runs the release workflow: it verifies the tag matches the workspace version, runs the checks, builds the release executable, compiles the Inno Setup installer, packages a portable zip, generates SHA-256 checksums for the installer, portable zip and standalone executable, and publishes a GitHub Release.
+CI runs formatting, Clippy, tests and a release build on `windows-latest` for pushes to `main` and pull requests. Pushing a version tag such as `v1.0.2` runs the release workflow: it verifies the tag matches the workspace version, runs the checks, builds the release executable, compiles the Inno Setup installer, packages a portable zip, generates SHA-256 checksums for the installer, portable zip and standalone executable, and publishes a GitHub Release.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for guidelines and the manual QA checklist.
 

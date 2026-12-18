@@ -1,10 +1,10 @@
 ; Stash Windows installer (Inno Setup 6)
 ;
 ; Build from the repository root after `cargo build --release -p stash-app`:
-;   "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.1 installer\stash.iss
+;   "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=1.0.2 installer\stash.iss
 
 #ifndef AppVersion
-  #define AppVersion "1.0.1"
+  #define AppVersion "1.0.2"
 #endif
 
 #define AppName "Stash"
@@ -85,7 +85,7 @@ var
 begin
   Result := '';
   AppExe := ExpandConstant('{app}\{#AppExeName}');
-  // Stop an existing 1.0.1 install gracefully so it can flush a draft.
+  // Stop an existing install gracefully so it can flush a draft.
   if FileExists(AppExe) then
     Exec(AppExe, '--quit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   // Fall back to terminating a 1.0.0 or portable copy; Stash keeps a

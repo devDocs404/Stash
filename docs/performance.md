@@ -127,3 +127,11 @@ V1.0.1 adds the embedded app and tray icon resources, a version resource, a hidd
 - **Window structure:** `StashWindow` has `StashOwnerWindow` as its owner; both embedded class icons load successfully from the executable's resources.
 - **Show/hide:** three consecutive `Ctrl+Space` show/hide cycles passed; real foreground switches (focus loss) auto-hide the palette; `--quit` exits cleanly with `event loop exited cleanly`.
 - **Installer:** Inno Setup 6.7.3, 2,777,963 bytes; silent install to `C:\Program Files\Stash`, Start Menu shortcut (shown in `Get-StartApps`), optional Desktop shortcut, App Paths and uninstall entry verified; upgrade over a running instance closes it via `--quit`; silent uninstall and interactive uninstall with the default **No** preserve `%APPDATA%\Stash` and `%LOCALAPPDATA%\Stash`; interactive **Yes** deletes both; shortcuts, App Paths, uninstall key and the `Run\Stash` autostart value are removed.
+
+## V1.0.2 update
+
+V1.0.2 fixes the Windows beep heard when closing Stash with `Esc`. The `WM_KEYDOWN` handler already returned `0` for `Esc`, but `TranslateMessage` still generated the follow-up `WM_CHAR` (`0x1B`), which was passed to the default `EDIT` procedure and triggered its error beep. The `EDIT` subclass now swallows the control characters belonging to key presses handled on keydown (`Esc`, `Ctrl+A`, `Ctrl+N`, `Enter` variants in Search, and `Ctrl+Enter` but not plain `Enter` or `Ctrl+J` in the Editor) before they reach the default procedure; `Ctrl+V` and `Shift+Insert` still reach it so `WM_PASTE` works as before.
+
+- **Unit tests:** 5 new tests for the swallow rule; `cargo test --workspace` reports 55 passed, 1 ignored (24 app + 6 core unit + 16 search + 9 store).
+- **Checks:** `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets -- -D warnings` clean.
+- **Runtime QA:** `Esc` closes Search and returns from Editor to Search then closes; `Esc` from a `Ctrl+N` draft returns to Search; `Ctrl+A` + typing replaces the query; `Ctrl+V` still pastes into Search; `Ctrl+J` still inserts a newline in the Editor; `Ctrl+Enter` still copies `line1\nline2` and closes without adding a stray newline to the saved note; three repeated `Ctrl+Space`/`Esc` show-hide cycles, clean `--quit`, and zero errors or warnings in the log.
